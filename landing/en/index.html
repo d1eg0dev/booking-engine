@@ -380,6 +380,8 @@ footer{padding:56px 0 34px;border-top:1px solid var(--g200)}
   .franja-botones{width:100%}
   .franja-botones .btn{flex:1;text-align:center}
 }
+.franja-codigo{margin-top:10px;font-size:.92rem;line-height:1.5;color:var(--verde-claro,#8FD9C4);max-width:46ch}
+.franja-codigo b{color:#fff;font-weight:600}
 </style>
 </head>
 <body>
@@ -436,6 +438,7 @@ footer{padding:56px 0 34px;border-top:1px solid var(--g200)}
       <div class="franja-texto">
         <p class="label">If you already know</p>
         <p class="franja-titulo">Pick a plan and your page can be live today.</p>
+        <p class="franja-codigo" data-codigo hidden>With your launch code the year comes to <b>$13,410&nbsp;MXN</b>: you pay nine months instead of ten. The discount is applied at checkout.</p>
       </div>
       <div class="franja-botones">
         <a class="btn btn-solid" href="../alta/" data-pago="ano">Get the year</a>
@@ -779,9 +782,28 @@ footer{padding:56px 0 34px;border-top:1px solid var(--g200)}
     mes: 'https://buy.stripe.com/fZu7sLgZrcLE9IX2KN2Nq02',
     ano: 'https://buy.stripe.com/6oUeVd9wZ9zs7AP4SV2Nq03'
   };
+  /* Launch code. Someone arriving from one of our campaigns — the QR at the
+     Colima stand, a link an ally hands out — carries the code in the address
+     and reaches checkout with the discount already applied. Only codes that
+     exist are honoured: what comes in the address is never pasted straight
+     into the Stripe link. */
+  var CODIGOS = { PRIMERAS: true, MAAHA: true };
+  var CAMPANAS = { colima: 'PRIMERAS', stand: 'PRIMERAS', maaha: 'MAAHA' };
+  var par = new URLSearchParams(location.search);
+  var codigo = (par.get('codigo') || '').toUpperCase();
+  if (!CODIGOS[codigo]) codigo = CAMPANAS[(par.get('utm_source') || '').toLowerCase()] || '';
+  if (codigo){
+    [].forEach.call(document.querySelectorAll('[data-codigo]'), function(el){
+      el.hidden = false;
+    });
+  }
+
   [].forEach.call(document.querySelectorAll('[data-pago]'), function(a){
     var plan = a.dataset.pago;
     a.href = PAGO[plan] || ('../alta/?lang=en&plan=' + plan);
+    if (PAGO[plan] && codigo && plan === 'ano'){
+      a.href = PAGO[plan] + '?prefilled_promo_code=' + codigo;
+    }
     /* Stripe sends the client back to the form without saying which language
        they came from, so the form reads it from here. */
     a.addEventListener('click', function(){

@@ -384,6 +384,8 @@ footer{padding:56px 0 34px;border-top:1px solid var(--g200)}
   .franja-botones{width:100%}
   .franja-botones .btn{flex:1;text-align:center}
 }
+.franja-codigo{margin-top:10px;font-size:.92rem;line-height:1.5;color:var(--verde-claro,#8FD9C4);max-width:46ch}
+.franja-codigo b{color:#fff;font-weight:600}
 </style>
 </head>
 <body>
@@ -448,6 +450,7 @@ footer{padding:56px 0 34px;border-top:1px solid var(--g200)}
       <div class="franja-texto">
         <p class="label">Si ya lo tienes claro</p>
         <p class="franja-titulo">Elige plan y tu página puede estar en línea hoy.</p>
+        <p class="franja-codigo" data-codigo hidden>Con tu código de lanzamiento, el año sale en <b>$13,410&nbsp;MXN</b>: pagas nueve meses en lugar de diez. El descuento se aplica solo al llegar al pago.</p>
       </div>
       <div class="franja-botones">
         <a class="btn btn-solid" href="alta/" data-pago="ano">Contratar el año</a>
@@ -803,10 +806,37 @@ footer{padding:56px 0 34px;border-top:1px solid var(--g200)}
     mes: 'https://buy.stripe.com/fZu7sLgZrcLE9IX2KN2Nq02',
     ano: 'https://buy.stripe.com/6oUeVd9wZ9zs7AP4SV2Nq03'
   };
+
+  /* Código de lanzamiento. Quien llega por una campaña nuestra —el QR del
+     stand de Colima, el enlace que reparte un aliado— trae el código en la
+     dirección y llega al pago con el descuento ya puesto. Sin eso veía
+     14,900 en el checkout después de haber leído 13,410 en el cartel, que es
+     justo la contradicción que no puede pasar delante de un cliente.
+
+     La lista blanca importa: lo que venga en la dirección no se pega tal cual
+     en el enlace de Stripe. Sólo se reconocen los códigos que existen. */
+  var CODIGOS = { PRIMERAS: true, MAAHA: true };
+  var CAMPANAS = { colima: 'PRIMERAS', stand: 'PRIMERAS', maaha: 'MAAHA' };
+
+  var par = new URLSearchParams(location.search);
+  var codigo = (par.get('codigo') || '').toUpperCase();
+  if (!CODIGOS[codigo]) codigo = CAMPANAS[(par.get('utm_source') || '').toLowerCase()] || '';
+
   [].forEach.call(document.querySelectorAll('[data-pago]'), function(a){
     var plan = a.dataset.pago;
-    a.href = PAGO[plan] || ('alta/?plan=' + plan);
+    var destino = PAGO[plan];
+    if (!destino){ a.href = 'alta/?plan=' + plan; return; }
+    // El cupón se aplica sobre el año; al mes se queda el precio de lista.
+    if (codigo && plan === 'ano') destino += '?prefilled_promo_code=' + codigo;
+    a.href = destino;
   });
+
+  // Y que la página diga el mismo precio que va a ver en el checkout.
+  if (codigo){
+    [].forEach.call(document.querySelectorAll('[data-codigo]'), function(el){
+      el.hidden = false;
+    });
+  }
 })();
 
 (function video(){
